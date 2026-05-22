@@ -582,33 +582,33 @@ if page == "Data Management":
                     st.session_state.longitude = lon
                     st.rerun()
 
-            with col2:
-                with st.container(border=True, key="glass-card-operational-sync"):
-                    st.subheader("Operational Sync")
-                    
-                    def process_and_sync_data(file_path):
-                        """Reads the local CSV, fetches API data, and saves to session state."""
-                        with st.spinner("Reading local file and fetching live API data..."):
-                            try:
-                                base_df = pd.read_csv(file_path)
-                                weather_df = fetch_weather_data(st.session_state.latitude, st.session_state.longitude)
-                                spatial_dict = fetch_spatial_data(st.session_state.latitude, st.session_state.longitude)
-                                
-                                merged_df = pd.merge(base_df, weather_df, on='date', how='left')
-                                
-                                merged_df['school_count_500m'] = spatial_dict['school_count_500m']
-                                merged_df['tourism_count_500m'] = spatial_dict['tourism_count_500m']
-                                merged_df['commercial_count_500m'] = spatial_dict['commercial_count_500m']
-                                merged_df['dist_to_res_m'] = spatial_dict['dist_to_res_m']
-                                merged_df['dist_to_transit_m'] = spatial_dict['dist_to_transit_m']
-                                merged_df['dist_to_comm_m'] = spatial_dict['dist_to_comm_m']
-                                merged_df['dist_to_school_m'] = spatial_dict['dist_to_school_m']
-                                
-                                st.session_state.store_data = merged_df
-                                st.success("Operational Data synced and ready for forecasting!")
-                                
-                            except Exception as e:
-                                st.error(f"Data Sync Failed: {e}")
+    with col2:
+        with st.container(border=True, key="glass-card-operational-sync"):
+            st.subheader("Operational Sync")
+            
+            def process_and_sync_data(file_path):
+                """Reads the local CSV, fetches API data, and saves to session state."""
+                with st.spinner("Reading local file and fetching live API data..."):
+                    try:
+                        base_df = pd.read_csv(file_path)
+                        weather_df = fetch_weather_data(st.session_state.latitude, st.session_state.longitude)
+                        spatial_dict = fetch_spatial_data(st.session_state.latitude, st.session_state.longitude)
+                        
+                        merged_df = pd.merge(base_df, weather_df, on='date', how='left')
+                        
+                        merged_df['school_count_500m'] = spatial_dict['school_count_500m']
+                        merged_df['tourism_count_500m'] = spatial_dict['tourism_count_500m']
+                        merged_df['commercial_count_500m'] = spatial_dict['commercial_count_500m']
+                        merged_df['dist_to_res_m'] = spatial_dict['dist_to_res_m']
+                        merged_df['dist_to_transit_m'] = spatial_dict['dist_to_transit_m']
+                        merged_df['dist_to_comm_m'] = spatial_dict['dist_to_comm_m']
+                        merged_df['dist_to_school_m'] = spatial_dict['dist_to_school_m']
+                        
+                        st.session_state.store_data = merged_df
+                        st.success("Operational Data synced and ready for forecasting!")
+                        
+                    except Exception as e:
+                        st.error(f"Data Sync Failed: {e}")
 
                 # Helper functions to remember the last used file
                 CONFIG_FILE = "app_config.json"
