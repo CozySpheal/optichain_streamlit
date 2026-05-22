@@ -349,7 +349,13 @@ import base64
 import streamlit as st
 
 def set_background(image_file):
-    with open(image_file, "rb") as f:
+
+
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+
+    image_path = os.path.join(current_dir, image_file)
+    
+    with open(image_path, "rb") as f:
         encoded_string = base64.b64encode(f.read()).decode()
     
     css = f"""
