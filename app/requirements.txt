@@ -1,0 +1,11 @@
+streamlit
+pandas
+numpy
+joblib
+prophet
+xgboost
+requests
+streamlit-option-menu
+geocoder
+folium
+streamlit-folium
