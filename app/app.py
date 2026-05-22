@@ -581,36 +581,42 @@ if page == "Data Management":
                     st.session_state.latitude = lat
                     st.session_state.longitude = lon
                     st.rerun()
-
     with col2:
-        with st.container(border=True, key="glass-card-operational-sync"):
-            st.subheader("Operational Sync")
-            
-            def process_and_sync_data(file_path):
-                """Reads the local CSV, fetches API data, and saves to session state."""
-                with st.spinner("Reading local file and fetching live API data..."):
-                    try:
-                        base_df = pd.read_csv(file_path)
-                        weather_df = fetch_weather_data(st.session_state.latitude, st.session_state.longitude)
-                        spatial_dict = fetch_spatial_data(st.session_state.latitude, st.session_state.longitude)
-                        
-                        merged_df = pd.merge(base_df, weather_df, on='date', how='left')
-                        
-                        merged_df['school_count_500m'] = spatial_dict['school_count_500m']
-                        merged_df['tourism_count_500m'] = spatial_dict['tourism_count_500m']
-                        merged_df['commercial_count_500m'] = spatial_dict['commercial_count_500m']
-                        merged_df['dist_to_res_m'] = spatial_dict['dist_to_res_m']
-                        merged_df['dist_to_transit_m'] = spatial_dict['dist_to_transit_m']
-                        merged_df['dist_to_comm_m'] = spatial_dict['dist_to_comm_m']
-                        merged_df['dist_to_school_m'] = spatial_dict['dist_to_school_m']
-                        
-                        st.session_state.store_data = merged_df
-                        st.success("Operational Data synced and ready for forecasting!")
-                        
-                    except Exception as e:
-                        st.error(f"Data Sync Failed: {e}")
+            with st.container(border=True, key="glass-card-operational-sync"):
+                st.subheader("Operational Sync")
+                
+                # --- NEW HELPER FUNCTION ---
+                def process_and_sync_data(file_path):
+                    """Reads the local CSV, fetches API data, and saves to session state."""
+                    with st.spinner("Reading local file and fetching live API data..."):
+                        try:
+                            # 1. Read the CSV
+                            base_df = pd.read_csv(file_path)
+                            
+                            # 2. Fetch Live APIs 
+                            weather_df = fetch_weather_data(st.session_state.latitude, st.session_state.longitude)
+                            spatial_dict = fetch_spatial_data(st.session_state.latitude, st.session_state.longitude)
+                            
+                            # 3. Merge Weather Data 
+                            merged_df = pd.merge(base_df, weather_df, on='date', how='left')
+                            
+                            # 4. Inject Spatial Data
+                            merged_df['school_count_500m'] = spatial_dict['school_count_500m']
+                            merged_df['tourism_count_500m'] = spatial_dict['tourism_count_500m']
+                            merged_df['commercial_count_500m'] = spatial_dict['commercial_count_500m']
+                            merged_df['dist_to_res_m'] = spatial_dict['dist_to_res_m']
+                            merged_df['dist_to_transit_m'] = spatial_dict['dist_to_transit_m']
+                            merged_df['dist_to_comm_m'] = spatial_dict['dist_to_comm_m']
+                            merged_df['dist_to_school_m'] = spatial_dict['dist_to_school_m']
+                            
+                            # Save to memory
+                            st.session_state.store_data = merged_df
+                            st.success("✅ Operational Data synced and ready for forecasting!")
+                            
+                        except Exception as e:
+                            st.error(f"Data Sync Failed: {e}")
 
-                # Helper functions to remember the last used file
+                # 1. Helper functions to remember the last used file
                 CONFIG_FILE = "app_config.json"
                 
                 def get_target_file():
@@ -623,8 +629,10 @@ if page == "Data Management":
                     with open(CONFIG_FILE, "w") as f:
                         json.dump({"target_file": filename}, f)
 
-                # Get the currently active file from our config
+                # 2. Get the currently active file from our config
                 target_file = get_target_file()
+                
+                # --- AUTO-SYNC LOGIC ---
                 
                 # Keep track of the last processed file to prevent infinite re-syncing
                 if 'last_processed_file' not in st.session_state:
@@ -632,7 +640,7 @@ if page == "Data Management":
 
                 st.markdown("Link your local database to OptiChain. Upload a new CSV or sync the currently active file.")
                 
-                # File uploader
+                # 3. File uploader
                 uploaded_file = st.file_uploader("Upload new CSV database", type=["csv"])
                 
                 # If a file is uploaded AND it's a new file we haven't processed yet today
@@ -658,71 +666,6 @@ if page == "Data Management":
                 else:
                     if st.button("Manual Sync / Refresh", type="primary"):
                         process_and_sync_data(target_file)
-            
-            # Helper functions to remember the last used file
-            CONFIG_FILE = "app_config.json"
-            
-            def get_target_file():
-                if os.path.exists(CONFIG_FILE):
-                    with open(CONFIG_FILE, "r") as f:
-                        return json.load(f).get("target_file", "manager_upload_clean.csv")
-                return "manager_upload_clean.csv"
-
-            def set_target_file(filename):
-                with open(CONFIG_FILE, "w") as f:
-                    json.dump({"target_file": filename}, f)
-
-            # Get the currently active file
-            target_file = get_target_file()
-            
-            st.markdown("Link your local database to OptiChain. Upload a new CSV or sync the currently active file.")
-            
-            # File uploader to accept new files
-            uploaded_file = st.file_uploader("Upload new CSV database", type=["csv"])
-            
-            if uploaded_file is not None:
-                # Save the uploaded file to the app's directory
-                with open(uploaded_file.name, "wb") as f:
-                    f.write(uploaded_file.getbuffer())
-                set_target_file(uploaded_file.name)
-                target_file = uploaded_file.name
-                st.success(f"File '{target_file}' saved and set as active database!")
-
-            st.info(f"**Targeting Local File:** `{target_file}`")
-            
-            # Verify the file actually exists on the computer before trying to read it
-            if not os.path.exists(target_file):
-                st.error(f"Cannot find '{target_file}'. Please upload your CSV file first.")
-            else:
-                if st.button("Sync Target File", type="primary"):
-                    with st.spinner("Reading local file and fetching live API data..."):
-                        try:
-
-                            base_df = pd.read_csv(target_file)
-                            
-                            # Fetch Live APIs
-                            weather_df = fetch_weather_data(st.session_state.latitude, st.session_state.longitude)
-                            spatial_dict = fetch_spatial_data(st.session_state.latitude, st.session_state.longitude)
-                            
-                            # Merge Weather Data onto the CSV based on the 'date' column
-                            merged_df = pd.merge(base_df, weather_df, on='date', how='left')
-                            
-                            # Inject Spatial Data 
-                            merged_df['school_count_500m'] = spatial_dict['school_count_500m']
-                            merged_df['tourism_count_500m'] = spatial_dict['tourism_count_500m']
-                            merged_df['commercial_count_500m'] = spatial_dict['commercial_count_500m']
-                            
-                            merged_df['dist_to_res_m'] = spatial_dict['dist_to_res_m']
-                            merged_df['dist_to_transit_m'] = spatial_dict['dist_to_transit_m']
-                            merged_df['dist_to_comm_m'] = spatial_dict['dist_to_comm_m']
-                            merged_df['dist_to_school_m'] = spatial_dict['dist_to_school_m']
-                            
-                            # Save to memory
-                            st.session_state.store_data = merged_df
-                            st.success("Operational Data synced and ready for forecasting!")
-                            
-                        except Exception as e:
-                            st.error(f"Data Sync Failed: {e}")
 
 elif page == "Store Analytics":
     st.subheader("Store Analytics")
