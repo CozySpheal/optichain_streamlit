@@ -582,9 +582,83 @@ if page == "Data Management":
                     st.session_state.longitude = lon
                     st.rerun()
 
-        with col2:
-            with st.container(border=True, key="glass-card-operational-sync"):
-                st.subheader("Operational Sync")
+            with col2:
+                with st.container(border=True, key="glass-card-operational-sync"):
+                    st.subheader("Operational Sync")
+                    
+                    def process_and_sync_data(file_path):
+                        """Reads the local CSV, fetches API data, and saves to session state."""
+                        with st.spinner("Reading local file and fetching live API data..."):
+                            try:
+                                base_df = pd.read_csv(file_path)
+                                weather_df = fetch_weather_data(st.session_state.latitude, st.session_state.longitude)
+                                spatial_dict = fetch_spatial_data(st.session_state.latitude, st.session_state.longitude)
+                                
+                                merged_df = pd.merge(base_df, weather_df, on='date', how='left')
+                                
+                                merged_df['school_count_500m'] = spatial_dict['school_count_500m']
+                                merged_df['tourism_count_500m'] = spatial_dict['tourism_count_500m']
+                                merged_df['commercial_count_500m'] = spatial_dict['commercial_count_500m']
+                                merged_df['dist_to_res_m'] = spatial_dict['dist_to_res_m']
+                                merged_df['dist_to_transit_m'] = spatial_dict['dist_to_transit_m']
+                                merged_df['dist_to_comm_m'] = spatial_dict['dist_to_comm_m']
+                                merged_df['dist_to_school_m'] = spatial_dict['dist_to_school_m']
+                                
+                                st.session_state.store_data = merged_df
+                                st.success("Operational Data synced and ready for forecasting!")
+                                
+                            except Exception as e:
+                                st.error(f"Data Sync Failed: {e}")
+
+                # Helper functions to remember the last used file
+                CONFIG_FILE = "app_config.json"
+                
+                def get_target_file():
+                    if os.path.exists(CONFIG_FILE):
+                        with open(CONFIG_FILE, "r") as f:
+                            return json.load(f).get("target_file", "manager_upload_clean.csv")
+                    return "manager_upload_clean.csv" # Default fallback
+
+                def set_target_file(filename):
+                    with open(CONFIG_FILE, "w") as f:
+                        json.dump({"target_file": filename}, f)
+
+                # Get the currently active file from our config
+                target_file = get_target_file()
+                
+                # Keep track of the last processed file to prevent infinite re-syncing
+                if 'last_processed_file' not in st.session_state:
+                    st.session_state.last_processed_file = None
+
+                st.markdown("Link your local database to OptiChain. Upload a new CSV or sync the currently active file.")
+                
+                # File uploader
+                uploaded_file = st.file_uploader("Upload new CSV database", type=["csv"])
+                
+                # If a file is uploaded AND it's a new file we haven't processed yet today
+                if uploaded_file is not None and uploaded_file.name != st.session_state.last_processed_file:
+                    
+                    # Save it locally
+                    with open(uploaded_file.name, "wb") as f:
+                        f.write(uploaded_file.getbuffer())
+                    
+                    # Update configs
+                    set_target_file(uploaded_file.name)
+                    target_file = uploaded_file.name
+                    st.session_state.last_processed_file = uploaded_file.name # Mark as processed
+                    
+                    # INSTANTLY trigger the sync
+                    process_and_sync_data(target_file)
+
+                st.info(f"**Targeting Local File:** `{target_file}`")
+                
+                # Provide a manual button just in case they open the app without uploading a new file
+                if not os.path.exists(target_file):
+                    st.error(f"Cannot find '{target_file}'. Please upload your CSV file first.")
+                else:
+                    if st.button("Manual Sync / Refresh", type="primary"):
+                        process_and_sync_data(target_file)
+                
                 # Helper functions to remember the last used file
                 CONFIG_FILE = "app_config.json"
                 
