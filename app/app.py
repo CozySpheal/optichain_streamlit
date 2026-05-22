@@ -460,7 +460,10 @@ if 'latitude' not in st.session_state or 'longitude' not in st.session_state:
 with st.sidebar:
     col1, col2, col3 = st.columns([0.2, 2, 0.2])
     with col2:
-        st.image("optichain_logo.png", use_container_width=True)
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        logo_path = os.path.join(current_dir, "optichain_logo.png")
+        
+        st.image(logo_path, use_container_width=True)
     st.divider()
     
 # The Option Menu
