@@ -163,13 +163,24 @@ class OptiChainPredictor:
 @st.cache_resource
 def load_ensemble_pipeline(target_category):
     """Loads the models once and caches them in memory to prevent slow reloads."""
-    mlr_model = joblib.load(f'exported_models/mlr_{target_category}.joblib')
     
-    with open(f'exported_models/prophet_{target_category}.json', 'r') as fin:
+    # 1. Dynamically find the absolute path to the exported_models folder
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    model_dir = os.path.join(current_dir, "exported_models")
+    
+    # 2. Build the exact paths for all three models
+    mlr_path = os.path.join(model_dir, f'mlr_{target_category}.joblib')
+    prophet_path = os.path.join(model_dir, f'prophet_{target_category}.json')
+    xgb_path = os.path.join(model_dir, f'xgb_{target_category}.json')
+
+    # 3. Load them using the bulletproof paths
+    mlr_model = joblib.load(mlr_path)
+    
+    with open(prophet_path, 'r') as fin:
         prophet_model = model_from_json(json.load(fin))
         
     xgb_model = xgb.XGBRegressor()
-    xgb_model.load_model(f'exported_models/xgb_{target_category}.json')
+    xgb_model.load_model(xgb_path)
     
     return OptiChainPredictor(mlr_model, prophet_model, xgb_model, shrinkage=0.25)
 
@@ -386,6 +397,8 @@ def set_background(image_file):
         margin: 15px !important;
         height: calc(100vh - 30px) !important;
         border: 1px solid rgba(255, 255, 255, 1); /* Solid white border */
+        min-width: 240px !important;
+        max-width: 240px !important;
     }}
     
     [data-testid="stSidebar"] > div:first-child {{
